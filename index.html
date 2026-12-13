@@ -1,47 +1,36 @@
-<html lang="hi">
+<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Bharat Interactive Visualizer - 3D/2D</title>
+    <title>3D India Globe Visualizer - Bharat Interactive</title>
     <link rel="stylesheet" href="style.css">
-    <!-- Three.js Library -->
+    <!-- Three.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- OrbitControls -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
     <div id="canvas-container"></div>
 
-    <!-- UI Overlay -->
-    <div id="ui-container">
+    <div id="ui-overlay">
         <header>
-            <h1>🇮🇳 Bharat Explorer</h1>
-            <p>Interactive 3D Visualizer & Information Hub</p>
+            <h1>🇮🇳 BHARAT 3D EXPLORER</h1>
+            <p>Interactive 3D Globe & Regional Insights</p>
         </header>
 
-        <div class="search-box">
-            <input type="text" id="query-input" placeholder="Jaise: 'Bharat ke bare me' ya 'New Delhi'..." autocomplete="off">
-            <button id="search-btn">Khojo</button>
+        <div class="controls-panel">
+            <button id="btn-3d" class="active">3D Globe</button>
+            <button id="btn-2d">Flat Map View</button>
+            <button id="btn-reset">Reset Camera</button>
         </div>
 
-        <div class="quick-chips">
-            <button class="chip" data-query="Bharat ke bare me">Bharat Overview</button>
-            <button class="chip" data-query="Capital">New Delhi (Capital)</button>
-            <button class="chip" data-query="Neighbors">Padosi Desh</button>
-            <button class="chip" data-query="Geography">Geography & Rivers</button>
+        <div id="info-card" class="info-card">
+            <h2>Select a Region</h2>
+            <p>Tap on any marker on the 3D globe to explore key cultural and economic hubs of India.</p>
         </div>
 
-        <!-- Summary Card -->
-        <div id="summary-card" class="hidden">
-            <button id="close-card">&times;</button>
-            <h2 id="card-title">Title</h2>
-            <div id="card-content"></div>
+        <div class="touch-hint">
+            <span class="pulse-dot"></span> Rotate with Touch / Drag | Pinch to Zoom
         </div>
-    </div>
-
-    <!-- Touch Controls Helper / Footer -->
-    <div id="touch-hint">
-        <span>🔄 Drag to Rotate | Pinch to Zoom</span>
     </div>
 
     <script src="app.js"></script>
