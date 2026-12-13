@@ -1,83 +1,47 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Assistant with History</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>EduViz 3D - Interactive Learning Visualizer</title>
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="app-layout">
-        <!-- Sidebar Overlay for Mobile -->
-        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div id="ui-container">
+        <header>
+            <h1>EduViz 3D</h1>
+            <p>Ask a question or select a topic to visualize in 3D</p>
+        </header>
 
-        <!-- Sidebar -->
-        <aside class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <h2>Chat History</h2>
-                <button class="icon-btn close-sidebar-btn" id="closeSidebarBtn" title="Close Menu">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                </button>
+        <div id="query-section">
+            <div class="input-group">
+                <input type="text" id="user-query" placeholder="e.g., Solar System, Atom, Volcano, DNA..." autocomplete="off">
+                <button id="ask-btn">Visualize</button>
             </div>
-            
-            <button class="new-chat-btn" id="newChatBtn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-                New Chat
-            </button>
-
-            <div class="history-list" id="historyList">
-                <!-- Dynamic History Items -->
+            <div id="quick-suggestions">
+                <button class="chip" data-topic="solar">Solar System</button>
+                <button class="chip" data-topic="atom">Atom Structure</button>
+                <button class="chip" data-topic="volcano">Volcano Eruption</button>
+                <button class="chip" data-topic="dna">DNA Helix</button>
             </div>
+        </div>
 
-            <div class="sidebar-footer">
-                <div class="api-key-container">
-                    <input type="password" id="apiKeyInput" placeholder="Enter Gemini API Key">
-                    <button id="saveApiKeyBtn" class="small-btn">Save</button>
-                </div>
-            </div>
-        </aside>
+        <div id="info-panel" class="hidden">
+            <h2 id="info-title">Title</h2>
+            <p id="info-desc">Description goes here...</p>
+            <div id="info-stats"></div>
+        </div>
 
-        <!-- Main Content Area -->
-        <main class="main-content">
-            <header class="top-nav">
-                <button class="icon-btn menu-toggle-btn" id="menuToggleBtn" title="Toggle Menu">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
-                </button>
-                <h1 class="chat-title" id="currentChatTitle">New Conversation</h1>
-                <div class="nav-spacer"></div>
-            </header>
-
-            <div class="chat-container" id="chatContainer">
-                <div class="welcome-screen" id="welcomeScreen">
-                    <div class="welcome-icon">✨</div>
-                    <h2>How can I help you today?</h2>
-                    <p>Type a message below to start chatting with Gemini AI.</p>
-                </div>
-                <div class="messages-list" id="messagesList"></div>
-            </div>
-
-            <div class="chat-input-area">
-                <div class="input-wrapper">
-                    <textarea id="chatInput" placeholder="Ask anything..." rows="1"></textarea>
-                    <button class="send-btn" id="sendBtn" title="Send message">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                    </button>
-                </div>
-                <div class="error-banner" id="errorBanner" style="display: none;">
-                    <span id="errorMessage"></span>
-                    <button id="dismissErrorBtn">&times;</button>
-                </div>
-            </div>
-        </main>
+        <div id="controls-hint">
+            <span>👆 Drag to Rotate | 🤏 Pinch to Zoom | Tap objects to inspect</span>
+        </div>
     </div>
 
-    <!-- Undo Toast Notification -->
-    <div class="toast" id="toast" style="display: none;">
-        <span id="toastMessage">Chat deleted</span>
-        <button id="undoBtn">Undo</button>
-    </div>
+    <div id="canvas-container"></div>
 
-    <script src="script.js"></script>
+    <!-- Three.js & OrbitControls from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>
