@@ -1,47 +1,49 @@
-<!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>EduViz 3D - Interactive Learning Visualizer</title>
+    <title>Bharat Interactive Visualizer - 3D/2D</title>
     <link rel="stylesheet" href="style.css">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay -->
     <div id="ui-container">
         <header>
-            <h1>EduViz 3D</h1>
-            <p>Ask a question or select a topic to visualize in 3D</p>
+            <h1>🇮🇳 Bharat Explorer</h1>
+            <p>Interactive 3D Visualizer & Information Hub</p>
         </header>
 
-        <div id="query-section">
-            <div class="input-group">
-                <input type="text" id="user-query" placeholder="e.g., Solar System, Atom, Volcano, DNA..." autocomplete="off">
-                <button id="ask-btn">Visualize</button>
-            </div>
-            <div id="quick-suggestions">
-                <button class="chip" data-topic="solar">Solar System</button>
-                <button class="chip" data-topic="atom">Atom Structure</button>
-                <button class="chip" data-topic="volcano">Volcano Eruption</button>
-                <button class="chip" data-topic="dna">DNA Helix</button>
-            </div>
+        <div class="search-box">
+            <input type="text" id="query-input" placeholder="Jaise: 'Bharat ke bare me' ya 'New Delhi'..." autocomplete="off">
+            <button id="search-btn">Khojo</button>
         </div>
 
-        <div id="info-panel" class="hidden">
-            <h2 id="info-title">Title</h2>
-            <p id="info-desc">Description goes here...</p>
-            <div id="info-stats"></div>
+        <div class="quick-chips">
+            <button class="chip" data-query="Bharat ke bare me">Bharat Overview</button>
+            <button class="chip" data-query="Capital">New Delhi (Capital)</button>
+            <button class="chip" data-query="Neighbors">Padosi Desh</button>
+            <button class="chip" data-query="Geography">Geography & Rivers</button>
         </div>
 
-        <div id="controls-hint">
-            <span>👆 Drag to Rotate | 🤏 Pinch to Zoom | Tap objects to inspect</span>
+        <!-- Summary Card -->
+        <div id="summary-card" class="hidden">
+            <button id="close-card">&times;</button>
+            <h2 id="card-title">Title</h2>
+            <div id="card-content"></div>
         </div>
     </div>
 
-    <div id="canvas-container"></div>
+    <!-- Touch Controls Helper / Footer -->
+    <div id="touch-hint">
+        <span>🔄 Drag to Rotate | Pinch to Zoom</span>
+    </div>
 
-    <!-- Three.js & OrbitControls from CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
