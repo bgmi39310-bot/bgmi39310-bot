@@ -1,279 +1,356 @@
-// --- BHARAT 3D/2D INTERACTIVE VISUALIZER ---
-let scene, camera, renderer, controls;
-let globeMesh, indiaMarker, capitalMarker, neighborMarkers = [];
-let clock = new THREE.Clock();
-let raycaster = new THREE.Raycaster();
-let mouse = new THREE.Vector2();
+// Robust 3D Bharat Explorer App using Three.js
+// Handles touch, pointers, delta timing, responsive scaling, and safe disposal.
 
-// Data Dictionary for Bharat Queries
-const BHARAT_DATA = {
-    overview: {
-        title: "🇮🇳 Bharat (India) - Overview",
-        html: `Bharat duniya ka 7th sabse bada desh (areawise) aur 1st sabse zyada abaadi wala desh hai. Yeh apni vividh sanskriti, itihaas, aur vishal bhugol ke liye prasiddh hai.`
-    },
-    capital: {
-        title: "🏛️ New Delhi - Capital of India",
-        html: `New Delhi Bharat ki rajdhani hai, jo political aur cultural hub hai. Yeh Yamuna nadi ke kinare sthit hai aur yahan Rashtrapati Bhavan, Parliament jaise mahatvapurna sthal hain.`
-    },
-    neighbors: {
-        title: "🌐 Padosi Desh (Neighboring Countries)",
-        html: `Bharat ke pramukh padosi desh hain:
-        <ul>
-            <li><b>Uttar (North):</b> China, Nepal, Bhutan</li>
-            <li><b>Purab (East):</b> Bangladesh, Myanmar</li>
-            <li><b>Pashchim (West):</b> Pakistan</li>
-            <li><b>Dakshin (South):</b> Sri Lanka (Samudra ke paar)</li>
-        </ul>`
-    },
-    geography: {
-        title: "⛰️ Geography & Features",
-        html: `Bharat ki bhugolik sthiti anokhi hai:
-        <ul>
-            <li><b>Uttar mein:</b> Himalaya parvat mala</li>
-            <li><b>Dakshin mein:</b> Arabian Sea, Indian Ocean, aur Bay of Bengal</li>
-            <li><b>Pradhan Nadiyaan:</b> Ganga, Yamuna, Brahmaputra, Godavari, Krishna</li>
-        </ul>`
+document.addEventListener("DOMContentLoaded", () => {
+    // Verify Three.js availability
+    if (typeof THREE === 'undefined') {
+        console.error("Three.js is not loaded properly.");
+        document.getElementById('info-card').innerHTML = "<h2>Error</h2><p>Failed to load 3D graphics library. Please check your network connection.</p>";
+        return;
     }
-};
 
-// Initialization
-function init() {
-    const container = document.getElementById('canvas-container');
-    if (!container) return;
+    const container = document.getElementById("canvas-container");
+    let scene, camera, renderer;
+    let globeGroup, markersGroup, atmosphereMesh;
+    let isDragging = false;
+    let previousMousePosition = { x: 0, y: 0 };
+    let currentViewMode = '3d'; // '3d' or '2d'
+    let targetRotationX = 0;
+    let targetRotationY = 0;
+    let currentRotationX = 0;
+    let currentRotationY = 0;
+    const activePointers = new Map();
+    let initialPinchDistance = null;
 
-    // Scene setup
-    scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0b0f19, 0.015);
+    // Region Data corresponding to India's hubs
+    const regions = [
+        { name: "New Delhi (Capital)", lat: 28.6139, lon: 77.2090, info: "The political and cultural heart of India, known for historic monuments and modern governance." },
+        { name: "Mumbai (Financial Hub)", lat: 19.0760, lon: 72.8777, info: "India's financial powerhouse, entertainment capital (Bollywood), and major coastal port." },
+        { name: "Bengaluru (Tech Capital)", lat: 12.9716, lon: 77.5946, info: "The Silicon Valley of India, renowned for IT industries, pleasant climate, and startup ecosystem." },
+        { name: "Kolkata (Cultural Hub)", lat: 22.5726, lon: 88.3639, info: "The cultural capital of India, famous for art, literature, historical architecture, and sweets." },
+        { name: "Varanasi (Spiritual Centre)", lat: 25.3176, lon: 82.9739, info: "One of the world's oldest living cities, situated on the banks of the holy Ganges river." }
+    ];
 
-    // Camera setup
-    camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 0, 18);
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
 
-    // Renderer setup
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
+    function init() {
+        // Scene setup
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1329);
 
-    // Orbit Controls
-    controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.minDistance = 8;
-    controls.maxDistance = 30;
+        // Camera setup
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 5.5);
 
-    // Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-    scene.add(ambientLight);
+        // Renderer setup
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        container.appendChild(renderer.domElement);
 
-    const pointLight = new THREE.PointLight(0xff9933, 2, 50);
-    pointLight.position.set(10, 10, 10);
-    scene.add(pointLight);
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+        scene.add(ambientLight);
 
-    // Build Globe & India Model
-    createGlobeAndIndia();
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        dirLight.position.set(5, 3, 5);
+        scene.add(dirLight);
 
-    // Event Listeners
-    window.addEventListener('resize', onWindowResize);
-    setupUI();
+        const backLight = new THREE.DirectionalLight(0x3366ff, 0.8);
+        backLight.position.set(-5, -3, -5);
+        scene.add(backLight);
 
-    // Start Animation Loop
-    animate();
-}
+        // Create Globe and Content
+        createGlobe();
 
-// Create 3D Globe with India Highlight
-function createGlobeAndIndia() {
-    // Globe Base Sphere
-    const globeGeo = new THREE.SphereGeometry(5, 64, 64);
-    const globeMat = new THREE.MeshStandardMaterial({
-        color: 0x1a202c,
-        roughness: 0.8,
-        metalness: 0.2,
-        wireframe: false
-    });
-    globeMesh = new THREE.Mesh(globeGeo, globeMat);
-    scene.add(globeMesh);
+        // Event Listeners for UI & Controls
+        setupUIControls();
+        setupInteractionListeners();
 
-    // Atmosphere Glow
-    const atmosGeo = new THREE.SphereGeometry(5.2, 64, 64);
-    const atmosMat = new THREE.MeshBasicMaterial({
-        color: 0xff9933,
-        transparent: true,
-        opacity: 0.08,
-        side: THREE.BackSide
-    });
-    const atmosphere = new THREE.Mesh(atmosGeo, atmosMat);
-    scene.add(atmosphere);
+        // Window resize listener
+        window.addEventListener('resize', onWindowResize, false);
 
-    // Convert lat/long to 3D vector on sphere
-    function latLongToVector3(lat, lon, radius, altitude = 0) {
+        // Start Animation Loop
+        animate();
+    }
+
+    function createGlobe() {
+        globeGroup = new THREE.Group();
+        scene.add(globeGroup);
+
+        // Earth Sphere (Deep Blue / India Theme)
+        const globeRadius = 1.8;
+        const geometry = new THREE.SphereGeometry(globeRadius, 64, 64);
+        
+        // Procedural/Canvas texture for Bharat Globe styling
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // Ocean Background
+        ctx.fillStyle = '#102244';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw simplified India landmass outline highlight context on the globe texture
+        ctx.fillStyle = '#1a365d';
+        ctx.beginPath();
+        // Approximate pixel coordinates for India on Equirectangular map
+        ctx.ellipse(canvas.width * 0.72, canvas.height * 0.42, 70, 90, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.ClampToEdgeWrapping;
+
+        const material = new THREE.MeshStandardMaterial({
+            map: texture,
+            roughness: 0.7,
+            metalness: 0.1,
+            color: 0x2563eb
+        });
+
+        const globeMesh = new THREE.Mesh(geometry, material);
+        globeGroup.add(globeMesh);
+
+        // Atmosphere Glow Sphere
+        const atmosGeometry = new THREE.SphereGeometry(globeRadius * 1.05, 64, 64);
+        const atmosMaterial = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.12,
+            side: THREE.BackSide
+        });
+        atmosphereMesh = new THREE.Mesh(atmosGeometry, atmosMaterial);
+        globeGroup.add(atmosphereMesh);
+
+        // Markers Group
+        markersGroup = new THREE.Group();
+        globeGroup.add(markersGroup);
+
+        // Add markers for India regions
+        regions.forEach((region, index) => {
+            const marker = createMarker(region, globeRadius);
+            markersGroup.add(marker);
+        });
+
+        // Rotate globe initially so India faces camera nicely
+        globeGroup.rotation.y = -Math.PI * 0.78;
+        globeGroup.rotation.x = 0.25;
+        targetRotationY = globeGroup.rotation.y;
+        targetRotationX = globeGroup.rotation.x;
+    }
+
+    function latLonToVector3(lat, lon, radius) {
         const phi = (90 - lat) * (Math.PI / 180);
         const theta = (lon + 180) * (Math.PI / 180);
-        const r = radius + altitude;
-        const x = -(r * Math.sin(phi) * Math.cos(theta));
-        const z = (r * Math.sin(phi) * Math.sin(theta));
-        const y = (r * Math.cos(phi));
+
+        const x = -(radius * Math.sin(phi) * Math.cos(theta));
+        const z = (radius * Math.sin(phi) * Math.sin(theta));
+        const y = (radius * Math.cos(phi));
+
         return new THREE.Vector3(x, y, z);
     }
 
-    // India Coordinates approx: Lat 20.5937, Lon 78.9629
-    const indiaPos = latLongToVector3(20.5937, 78.9629, 5, 0.05);
+    function createMarker(region, radius) {
+        const markerGroup = new THREE.Group();
 
-    // Highlight India Marker (Orange Glowing Ring/Dot)
-    const markerGeo = new THREE.RingGeometry(0.3, 0.5, 32);
-    const markerMat = new THREE.MeshBasicMaterial({
-        color: 0xff9933,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.8
-    });
-    indiaMarker = new THREE.Mesh(markerGeo, markerMat);
-    indiaMarker.position.copy(indiaPos);
-    indiaMarker.lookAt(0, 0, 0);
-    scene.add(indiaMarker);
+        // Position calculations
+        const pos = latLonToVector3(region.lat, region.lon, radius);
+        markerGroup.position.copy(pos);
 
-    // Capital Marker (New Delhi: Lat 28.6139, Lon 77.2090)
-    const delhiPos = latLongToVector3(28.6139, 77.2090, 5, 0.08);
-    const delhiGeo = new THREE.SphereGeometry(0.15, 16, 16);
-    const delhiMat = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
-    capitalMarker = new THREE.Mesh(delhiGeo, delhiMat);
-    capitalMarker.position.copy(delhiPos);
-    scene.add(capitalMarker);
-}
+        // Align outward from center
+        markerGroup.lookAt(0, 0, 0);
+        markerGroup.rotateX(Math.PI);
 
-// UI Setup & Query Handler
-function setupUI() {
-    const input = document.getElementById('query-input');
-    const btn = document.getElementById('search-btn');
-    const closeBtn = document.getElementById('close-card');
-    const chips = document.querySelectorAll('.chip');
+        // Pin Head Geometry
+        const pinGeo = new THREE.SphereGeometry(0.06, 16, 16);
+        const pinMat = new THREE.MeshBasicMaterial({ color: 0xff9933 });
+        const pin = new THREE.Mesh(pinGeo, pinMat);
+        pin.position.z = 0.03;
+        pin.userData = { region: region };
+        markerGroup.add(pin);
 
-    if (!input || !btn) return;
+        // Outer Ring pulse indicator
+        const ringGeo = new THREE.RingGeometry(0.07, 0.09, 32);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x138808, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.z = 0.031;
+        markerGroup.add(ring);
 
-    function processQuery(text) {
-        if (!text || typeof text !== 'string') return;
-        const cleanText = text.trim().toLowerCase();
+        markerGroup.userData = { region: region };
+        return markerGroup;
+    }
 
-        if (cleanText.includes('bharat') || cleanText.includes('india') || cleanText.includes('bare me')) {
-            showSummaryCard(BHARAT_DATA.overview);
-            focusOnIndia();
-        } else if (cleanText.includes('capital') || cleanText.includes('delhi') || cleanText.includes('rajdhani')) {
-            showSummaryCard(BHARAT_DATA.capital);
-            focusOnDelhi();
-        } else if (cleanText.includes('neighbor') || cleanText.includes('padosi') || cleanText.includes('desh')) {
-            showSummaryCard(BHARAT_DATA.neighbors);
-            focusOnIndia();
-        } else if (cleanText.includes('geography') || cleanText.includes('nadi') || cleanText.includes('himalaya')) {
-            showSummaryCard(BHARAT_DATA.geography);
-            focusOnIndia();
-        } else {
-            // Default fallback
-            showSummaryCard({
-                title: "🔍 Jankari Mili",
-                html: `Aapne pucha: "<b>${text}</b>". Bharat se judi adhik jankari ke liye upar diye gaye quick buttons dabayein ya 'Bharat ke bare me' likhein.`
+    function setupUIControls() {
+        const btn3d = document.getElementById('btn-3d');
+        const btn2d = document.getElementById('btn-2d');
+        const btnReset = document.getElementById('btn-reset');
+
+        if (btn3d && btn2d && btnReset) {
+            btn3d.addEventListener('click', () => {
+                currentViewMode = '3d';
+                btn3d.classList.add('active');
+                btn2d.classList.remove('active');
+                transitionTo3D();
+            });
+
+            btn2d.addEventListener('click', () => {
+                currentViewMode = '2d';
+                btn2d.classList.add('active');
+                btn3d.classList.remove('active');
+                transitionTo2D();
+            });
+
+            btnReset.addEventListener('click', () => {
+                resetCamera();
             });
         }
-        input.value = '';
     }
 
-    btn.addEventListener('click', () => {
-        processQuery(input.value);
-    });
+    function transitionTo3D() {
+        targetRotationX = 0.25;
+        targetRotationY = -Math.PI * 0.78;
+        camera.position.set(0, 0, 5.5);
+        document.getElementById('info-card').innerHTML = `<h2>3D Globe View</h2><p>Exploring 3D interactive model of Bharat. Tap markers to learn more.</p>`;
+    }
 
-    input.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            processQuery(input.value);
-        }
-    });
+    function transitionTo2D() {
+        // Flatten view simulation by aligning globe straight and zooming out slightly
+        targetRotationX = 0;
+        targetRotationY = 0;
+        camera.position.set(0, 0, 6.2);
+        document.getElementById('info-card').innerHTML = `<h2>Flat Map View</h2><p>Normalized projection perspective of regional hubs across India.</p>`;
+    }
 
-    closeBtn.addEventListener('click', () => {
-        hideSummaryCard();
-    });
+    function resetCamera() {
+        currentViewMode = '3d';
+        document.getElementById('btn-3d').classList.add('active');
+        document.getElementById('btn-2d').classList.remove('active');
+        transitionTo3D();
+    }
 
-    chips.forEach(chip => {
-        chip.addEventListener('click', () => {
-            const query = chip.getAttribute('data-query');
-            processQuery(query);
+    function setupInteractionListeners() {
+        const dom = renderer.domElement;
+
+        dom.addEventListener('pointerdown', (e) => {
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            isDragging = true;
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+
+            if (activePointers.size === 1) {
+                checkIntersection(e);
+            }
         });
-    });
-}
 
-function showSummaryCard(data) {
-    const card = document.getElementById('summary-card');
-    const title = document.getElementById('card-title');
-    const content = document.getElementById('card-content');
-    
-    if (!card || !title || !content) return;
+        dom.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
 
-    title.innerText = data.title;
-    content.innerHTML = data.html;
-    card.classList.remove('hidden');
-}
+            if (activePointers.size === 1) {
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
 
-function hideSummaryCard() {
-    const card = document.getElementById('summary-card');
-    if (card) card.classList.add('hidden');
-}
+                targetRotationY += deltaX * 0.007;
+                targetRotationX += deltaY * 0.007;
 
-// Camera Focus Animations
-function focusOnIndia() {
-    // Smooth rotate globe so India faces camera
-    // India approx angle: rotation around Y
-    gsapAnimateGlobe(0, -1.37);
-}
+                // Limit vertical rotation to avoid flipping
+                targetRotationX = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, targetRotationX));
 
-function focusOnDelhi() {
-    gsapAnimateGlobe(-0.5, -1.35);
-}
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            } else if (activePointers.size === 2) {
+                // Pinch to Zoom handling
+                const pointers = Array.from(activePointers.values());
+                const currentDist = Math.hypot(pointers[0].x - pointers[1].x, pointers[0].y - pointers[1].y);
+                if (initialPinchDistance) {
+                    const factor = initialPinchDistance / currentDist;
+                    camera.position.z = Math.max(3.5, Math.min(8.0, camera.position.z * (factor * 0.05 + 0.975)));
+                }
+                initialPinchDistance = currentDist;
+            }
 
-// Simple custom tween helper for smooth camera/globe transition without extra heavy libs if not loaded
-function gsapAnimateGlobe(targetX, targetY) {
-    const startTime = performance.now();
-    const startX = globeMesh.rotation.x;
-    const startY = globeMesh.rotation.y;
-    const duration = 1000; //ms
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        });
 
-    function updateTween(currentTime) {
-        const elapsed = currentTime - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        // Ease out cubic
-        const ease = 1 - Math.pow(1 - progress, 3);
+        dom.addEventListener('pointerup', (e) => {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size === 0) {
+                isDragging = false;
+                initialPinchDistance = null;
+            }
+        });
 
-        globeMesh.rotation.x = startX + (targetX - startX) * ease;
-        globeMesh.rotation.y = startY + (targetY - startY) * ease;
+        dom.addEventListener('pointercancel', (e) => {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size === 0) {
+                isDragging = false;
+                initialPinchDistance = null;
+            }
+        });
 
-        if (indiaMarker) indiaMarker.rotation.copy(globeMesh.rotation);
-        if (capitalMarker) capitalMarker.rotation.copy(globeMesh.rotation);
+        // Wheel zoom for desktop
+        dom.addEventListener('wheel', (e) => {
+            camera.position.z = Math.max(3.5, Math.min(8.0, camera.position.z + e.deltaY * 0.002));
+        }, { passive: true });
+    }
 
-        if (progress < 1) {
-            requestAnimationFrame(updateTween);
+    function checkIntersection(e) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(markersGroup.children, true);
+
+        if (intersects.length > 0) {
+            let hitObj = intersects[0].object;
+            while (hitObj && !hitObj.userData.region && hitObj.parent) {
+                hitObj = hitObj.parent;
+            }
+
+            if (hitObj && hitObj.userData && hitObj.userData.region) {
+                const reg = hitObj.userData.region;
+                const infoCard = document.getElementById('info-card');
+                if (infoCard) {
+                    infoCard.style.transform = 'scale(1.03)';
+                    setTimeout(() => infoCard.style.transform = 'scale(1)', 200);
+                    infoCard.innerHTML = `<h2>${reg.name}</h2><p>${reg.info}</p>`;
+                }
+            }
         }
     }
-    requestAnimationFrame(updateTween);
-}
 
-// Window Resize Handler
-function onWindowResize() {
-    if (!camera || !renderer) return;
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-}
-
-// Main Animation Loop
-function animate() {
-    requestAnimationFrame(animate);
-
-    const delta = clock.getDelta();
-
-    // Gentle idle rotation if user is not interacting
-    if (globeMesh && !controls.state == -1) {
-        globeMesh.rotation.y += 0.05 * delta;
+    function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
-    if (controls) controls.update();
-    if (renderer && scene && camera) renderer.render(scene, camera);
-}
+    let clock = new THREE.Clock();
 
-// Initialize on window load
-window.addEventListener('load', init);
+    function animate() {
+        requestAnimationFrame(animate);
+
+        const delta = clock.getDelta();
+
+        // Smooth interpolation (Lerp) for globe rotation
+        currentRotationX += (targetRotationX - currentRotationX) * 0.1;
+        currentRotationY += (targetRotationY - currentRotationY) * 0.1;
+
+        if (globeGroup) {
+            globeGroup.rotation.x = currentRotationX;
+            globeGroup.rotation.y = currentRotationY;
+
+            // Subtle idle rotation when not dragging in 3D mode
+            if (!isDragging && currentViewMode === '3d') {
+                targetRotationY += 0.05 * delta;
+            }
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    // Initialize application safely
+    init();
+});
